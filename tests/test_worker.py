@@ -238,7 +238,9 @@ def test_apply_dml_events(setup_table, worker_manager, cursor, redis_data, overr
 
     while len(redis_data.updated_pk_set) > 0 or len(redis_data.removed_pk_set) > 0:
         time.sleep(100)
-    time.sleep(100)
+    # Empty sets only mean every batch was taken; the last ones may still be running
+    while any(worker.status == WorkerStatus.BUSY for worker, _ in worker_manager.worker_threads):
+        time.sleep(100)
 
     # check updated rows
     cursor.execute(f'''
